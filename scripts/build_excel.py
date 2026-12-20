@@ -28,7 +28,7 @@ from openpyxl.utils import get_column_letter
 QF=os.path.join(DATA,'quartiles.json'); Q=json.load(open(QF)) if os.path.exists(QF) else {}
 def quart(r):
     for k in [r['issn_l']]+r['issn'].split(';'):
-        k=k.replace('-','')
+        k=k.replace('-','').upper()
         if k and k in Q:
             ys=Q[k]; y=min(max(r['year'],min(map(int,ys))),max(map(int,ys)))
             return ys.get(str(y),'')
@@ -74,7 +74,7 @@ ws5=wb.create_sheet('المنهجية'); ws5.sheet_view.rightToLeft=True
 notes=['مصدر الأبحاث والاقتباسات: قاعدة OpenAlex المفتوحة (تاريخ الاستخراج '+__import__('datetime').date.today().isoformat()+')، لأن Google Scholar لا يسمح بالاستخراج الآلي ويطلب تسجيل الدخول.',
 'أرقام الاقتباسات في OpenAlex أقل عادة من Google Scholar لأن Scholar يحتسب مصادر غير محكّمة أيضًا.',
 'الفترة: 2016–2026، وتشمل كل منشورات العضو في الفترة ولو كانت قبل انضمامه للجامعة (عمود "بانتماء جامعة نجران" يميّز ذلك).',
-'التصنيف Q1–Q4 من SCImago (SJR) حسب سنة النشر، وأفضل ربع للمجلة عبر تخصصاتها.' if Q else 'عمود التصنيف Q1–Q4 فارغ حاليًا بانتظار ملف SCImago.',
+'التصنيف Q1–Q4 من SCImago (SJR Best Quartile: أفضل ربع للمجلة عبر تخصصاتها). يُستخدم تصنيف سنة النشر إن توفر ملفه، وإلا أقرب سنة متاحة (حاليًا ملف 2025 فقط). المجلات غير المفهرسة في Scopus تظهر بلا تصنيف.' if Q else 'عمود التصنيف Q1–Q4 فارغ حاليًا بانتظار ملف SCImago.',
 'البحث المشترك بين أكثر من عضو يظهر مرة لكل عضو في ورقة الأبحاث.',
 'المطابقة بين الأسماء العربية والملفات البحثية تمت يدويًا؛ الحالات المرجّحة مذكورة في عمود "حالة المطابقة". 14 عضوًا (معظمهم معيدون ومحاضرون مبتعثون) لم يُعثر لهم على منشورات.']
 for n in notes: ws5.append([n])

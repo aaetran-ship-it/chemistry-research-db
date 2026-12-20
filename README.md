@@ -27,5 +27,5 @@ python scripts/build_excel.py
 
 ## ملاحظات
 - المصدر هو [OpenAlex](https://openalex.org) لأن Google Scholar لا يتيح الاستخراج الآلي. أرقام الاقتباسات أقل عادة من Google Scholar.
-- تصنيف Q1–Q4 يُقرأ من `data/quartiles.json` (مبني من ملفات SCImago) إن وُجد.
+- تصنيف Q1–Q4 من SCImago (أفضل ربع للمجلة)، محفوظ في `data/quartiles.json`. لإضافة سنة جديدة: نزّل ملف السنة من scimagojr.com ثم شغّل `python scripts/build_quartiles.py "scimagojr 2026.csv"` ثم `python scripts/build_excel.py`.
 - المطابقة بين الأسماء العربية والملفات البحثية يدوية؛ الحالات المرجّحة موضّحة في `scripts/members.py`.

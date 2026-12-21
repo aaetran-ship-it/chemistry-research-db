@@ -70,13 +70,20 @@ for r in rows:
     j=J.setdefault(k,[r['journal'],r['issn_l'],r['publisher'],set(),0,set(),r['q']]); j[3].add(r['oa']); j[4]+=r['cites']; j[5].add(r['name'])
 d4=sorted([[v[0],v[1],v[2],v[6],len(v[3]),v[4],len(v[5])] for v in J.values()],key=lambda x:-x[4])
 sheet(ws4,['المجلة','ISSN','الناشر','التصنيف (آخر سنة)','عدد الأبحاث','مجموع الاقتباسات','عدد أعضاء القسم'],d4,[45,11,30,12,10,12,12])
+PF=os.path.join(DATA,'patents.json'); P=json.load(open(PF)) if os.path.exists(PF) else []
+wsp=wb.create_sheet('براءات الاختراع',1)
+sheet(wsp,['رقم البراءة','العنوان','أعضاء القسم المخترعون','الحالة','سنة الأولوية','المالك','الرابط'],[[x['number'],x['title'],'، '.join(x['members']),x['status'],x['year'],x['assignee'],'https://patents.google.com/patent/'+x['number']] for x in P],[18,60,50,12,11,30,45])
+pc=collections.Counter(m for x in P for m in x['members'])
+ws2.insert_cols(16); ws2.cell(1,16,'براءات الاختراع').font=H; ws2.cell(1,16).fill=F; ws2.column_dimensions['P'].width=12
+for i,row in enumerate(ws2.iter_rows(min_row=2),2): ws2.cell(i,16,pc.get(ws2.cell(i,2).value,0))
 ws5=wb.create_sheet('المنهجية'); ws5.sheet_view.rightToLeft=True
 notes=['مصدر الأبحاث والاقتباسات: قاعدة OpenAlex المفتوحة (تاريخ الاستخراج '+__import__('datetime').date.today().isoformat()+')، لأن Google Scholar لا يسمح بالاستخراج الآلي ويطلب تسجيل الدخول.',
 'أرقام الاقتباسات في OpenAlex أقل عادة من Google Scholar لأن Scholar يحتسب مصادر غير محكّمة أيضًا.',
 'الفترة: 2016–2026، وتشمل كل منشورات العضو في الفترة ولو كانت قبل انضمامه للجامعة (عمود "بانتماء جامعة نجران" يميّز ذلك).',
 'التصنيف Q1–Q4 من SCImago (SJR Best Quartile: أفضل ربع للمجلة عبر تخصصاتها). يُستخدم تصنيف سنة النشر إن توفر ملفه، وإلا أقرب سنة متاحة (حاليًا ملف 2025 فقط). المجلات غير المفهرسة في Scopus تظهر بلا تصنيف.' if Q else 'عمود التصنيف Q1–Q4 فارغ حاليًا بانتظار ملف SCImago.',
 'البحث المشترك بين أكثر من عضو يظهر مرة لكل عضو في ورقة الأبحاث.',
-'المطابقة بين الأسماء العربية والملفات البحثية تمت يدويًا؛ الحالات المرجّحة مذكورة في عمود "حالة المطابقة". 14 عضوًا (معظمهم معيدون ومحاضرون مبتعثون) لم يُعثر لهم على منشورات.']
+'براءات الاختراع من Google Patents: براءات أمريكية يظهر فيها أعضاء القسم مخترعين (2016–2026)، ممنوحة أو طلبات منشورة.',
+'المطابقة بين الأسماء العربية والملفات البحثية تمت يدويًا؛ الحالات المرجّحة مذكورة في عمود "حالة المطابقة". 12 عضوًا (معظمهم معيدون ومحاضرون مبتعثون) لم يُعثر لهم على منشورات.']
 for n in notes: ws5.append([n])
 ws5.column_dimensions['A'].width=130
 for row in ws5.iter_rows():

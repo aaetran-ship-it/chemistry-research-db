@@ -7,7 +7,8 @@
 |---|---|
 | `data/قاعدة_أبحاث_قسم_الكيمياء.xlsx` | ملف Excel: الأبحاث، ملخص الأعضاء، التوزيع حسب السنة، المجلات، المنهجية |
 | `data/publications.csv` | جدول الأبحاث بصيغة CSV |
-| `data/patents.json` | براءات الاختراع لأعضاء القسم |
+| `data/patents.json` | براءات الاختراع لأعضاء القسم (2016–2026) |
+| `data/patents_pre2016.json` | براءات سابقة قبل 2016 |
 | `data/raw/` | البيانات الخام من OpenAlex لكل عضو |
 | `scripts/members.py` | قائمة الأعضاء وربطها بمعرّفات OpenAlex (عدّلها لإضافة عضو أو تصحيح مطابقة) |
 | `scripts/fetch_openalex.py` | تنزيل الأبحاث من OpenAlex |

@@ -71,18 +71,22 @@ for r in rows:
 d4=sorted([[v[0],v[1],v[2],v[6],len(v[3]),v[4],len(v[5])] for v in J.values()],key=lambda x:-x[4])
 sheet(ws4,['المجلة','ISSN','الناشر','التصنيف (آخر سنة)','عدد الأبحاث','مجموع الاقتباسات','عدد أعضاء القسم'],d4,[45,11,30,12,10,12,12])
 PF=os.path.join(DATA,'patents.json'); P=json.load(open(PF)) if os.path.exists(PF) else []
+PF0=os.path.join(DATA,'patents_pre2016.json'); P0=json.load(open(PF0)) if os.path.exists(PF0) else []
 wsp=wb.create_sheet('براءات الاختراع',1)
-sheet(wsp,['رقم البراءة','العنوان','أعضاء القسم المخترعون','الحالة','سنة الأولوية','المالك','الرابط'],[[x['number'],x['title'],'، '.join(x['members']),x['status'],x['year'],x['assignee'],'https://patents.google.com/patent/'+x['number']] for x in P],[18,60,50,12,11,30,45])
+sheet(wsp,['رقم البراءة','العنوان','أعضاء القسم المخترعون','الحالة','سنة الأولوية','المالك','ضمن فترة التقرير (2016–2026)','الرابط'],[[x['number'],x['title'],'، '.join(x['members']),x['status'],x['year'],x['assignee'],f,'https://patents.google.com/patent/'+x['number']] for L,f in ((P,'نعم'),(P0,'لا — قبل 2016')) for x in L],[18,60,50,12,11,30,18,45])
 pc=collections.Counter(m for x in P for m in x['members'])
-ws2.insert_cols(16); ws2.cell(1,16,'براءات الاختراع').font=H; ws2.cell(1,16).fill=F; ws2.column_dimensions['P'].width=12
-for i,row in enumerate(ws2.iter_rows(min_row=2),2): ws2.cell(i,16,pc.get(ws2.cell(i,2).value,0))
+pc0=collections.Counter(m for x in P0 for m in x['members'])
+for col,t in ((16,'براءات الاختراع 2016–2026'),(17,'براءات قبل 2016')):
+    ws2.cell(1,col,t).font=H; ws2.cell(1,col).fill=F; ws2.column_dimensions[get_column_letter(col)].width=13
+for i,row in enumerate(ws2.iter_rows(min_row=2),2):
+    ws2.cell(i,16,pc.get(ws2.cell(i,2).value,0)); ws2.cell(i,17,pc0.get(ws2.cell(i,2).value,0))
 ws5=wb.create_sheet('المنهجية'); ws5.sheet_view.rightToLeft=True
 notes=['مصدر الأبحاث والاقتباسات: قاعدة OpenAlex المفتوحة (تاريخ الاستخراج '+__import__('datetime').date.today().isoformat()+')، لأن Google Scholar لا يسمح بالاستخراج الآلي ويطلب تسجيل الدخول.',
 'أرقام الاقتباسات في OpenAlex أقل عادة من Google Scholar لأن Scholar يحتسب مصادر غير محكّمة أيضًا.',
 'الفترة: 2016–2026، وتشمل كل منشورات العضو في الفترة ولو كانت قبل انضمامه للجامعة (عمود "بانتماء جامعة نجران" يميّز ذلك).',
 'التصنيف Q1–Q4 من SCImago (SJR Best Quartile: أفضل ربع للمجلة عبر تخصصاتها). يُستخدم تصنيف سنة النشر إن توفر ملفه، وإلا أقرب سنة متاحة (حاليًا ملف 2025 فقط). المجلات غير المفهرسة في Scopus تظهر بلا تصنيف.' if Q else 'عمود التصنيف Q1–Q4 فارغ حاليًا بانتظار ملف SCImago.',
 'البحث المشترك بين أكثر من عضو يظهر مرة لكل عضو في ورقة الأبحاث.',
-'براءات الاختراع من Google Patents: براءات أمريكية يظهر فيها أعضاء القسم مخترعين (2016–2026)، ممنوحة أو طلبات منشورة.',
+'براءات الاختراع من Google Patents (يشمل المكاتب الأمريكية والكورية والأوروبية وWIPO وغيرها، بالأسماء اللاتينية والكورية): البراءات بأولوية 2016–2026 تدخل في الإحصاءات، والأقدم مذكورة بعلامة «قبل 2016».',
 'المطابقة بين الأسماء العربية والملفات البحثية تمت يدويًا؛ الحالات المرجّحة مذكورة في عمود "حالة المطابقة". 12 عضوًا (معظمهم معيدون ومحاضرون مبتعثون) لم يُعثر لهم على منشورات.']
 for n in notes: ws5.append([n])
 ws5.column_dimensions['A'].width=130

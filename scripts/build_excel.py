@@ -6,7 +6,7 @@ import rules
 DATA=os.path.join(HERE,'..','data')
 CR=json.load(open(os.path.join(DATA,'crossref_dates.json')))
 EF=os.path.join(DATA,'raw','extra.json'); EXTRA=json.load(open(EF)) if os.path.exists(EF) else []
-FIRST,LAST=rules.THIS_YEAR-10,rules.THIS_YEAR+1
+FIRST,LAST=2007,rules.THIS_YEAR+1
 rows=[];msum=[]
 for emp,rank,name,ids,note in M:
     seen=set();ws=[]
@@ -66,9 +66,9 @@ for emp,rank,name,ids,note in M:
     h=sum(1 for i,x in enumerate(c) if x>=i+1)
     qc=collections.Counter(r['q'] for r in rs)
     d2.append([emp,name,rank,len(rs),sum(r['wtype'] in('article','review') for r in rs),sum(c),h,qc['Q1'],qc['Q2'],qc['Q3'],qc['Q4'],sum(r['pos']=='first' for r in rs),sum(r['najran'] for r in rs),max([r['year'] for r in rs],default=''),note or ('مطابق' if ids else '')])
-sheet(ws2,['الرقم الوظيفي','اسم العضو','المرتبة','عدد المنشورات 2016–2027','مقالات ومراجعات','مجموع الاقتباسات','مؤشر h (للفترة)','Q1','Q2','Q3','Q4','باحث أول','بانتماء نجران','آخر سنة نشر','حالة المطابقة'],d2,[11,30,12,12,12,12,10,7,7,7,7,9,11,10,38])
+sheet(ws2,['الرقم الوظيفي','اسم العضو','المرتبة','عدد المنشورات 2007–2027','مقالات ومراجعات','مجموع الاقتباسات','مؤشر h (للفترة)','Q1','Q2','Q3','Q4','باحث أول','بانتماء نجران','آخر سنة نشر','حالة المطابقة'],d2,[11,30,12,12,12,12,10,7,7,7,7,9,11,10,38])
 # by year
-ws3=wb.create_sheet('حسب السنة'); yrs=range(2016,2028); d3=[]
+ws3=wb.create_sheet('حسب السنة'); yrs=range(2007,2028); d3=[]
 for emp,rank,name,ids,note in M:
     rs=[r for r in rows if r['name']==name]
     if rs: d3.append([name]+[sum(r['year']==y for r in rs) for y in yrs]+[len(rs)])
@@ -94,7 +94,7 @@ for i,row in enumerate(ws2.iter_rows(min_row=2),2):
 ws5=wb.create_sheet('المنهجية'); ws5.sheet_view.rightToLeft=True
 notes=['مصدر الأبحاث والاقتباسات: قاعدة OpenAlex المفتوحة (تاريخ الاستخراج '+__import__('datetime').date.today().isoformat()+')، لأن Google Scholar لا يسمح بالاستخراج الآلي ويطلب تسجيل الدخول.',
 'أرقام الاقتباسات في OpenAlex أقل عادة من Google Scholar لأن Scholar يحتسب مصادر غير محكّمة أيضًا.',
-'الفترة: 2016–2026، وتشمل كل منشورات العضو في الفترة ولو كانت قبل انضمامه للجامعة (عمود "بانتماء جامعة نجران" يميّز ذلك). تظهر أيضًا أبحاث وُضعت فعلًا في أعداد 2027.',
+'الفترة: 2007–2026، وتشمل كل منشورات العضو في الفترة ولو كانت قبل انضمامه للجامعة (عمود "بانتماء جامعة نجران" يميّز ذلك). تظهر أيضًا أبحاث وُضعت فعلًا في أعداد 2027.',
 'سنة البحث: سنة عدد المجلة الذي نُشر فيه من Crossref (تاريخ الطبعة أو العدد)، كما يفعل Google Scholar. البحث المنشور إلكترونيًا في 2025 ضمن عدد 2026 يُحتسب في 2026. البحث الذي لم يُوضع في عدد بعد يُحتسب بسنة نشره الإلكتروني ولا يتجاوز السنة الحالية.',
 'ما يُحتسب: المقالات والمراجعات وأوراق المؤتمرات والفصول والكتب والرسائل. لا تُحتسب ردود المؤلفين على المحكمين، ولا المسودات قبل النشر (Research Square وSSRN)، ولا إشعارات سحب الأبحاث، ولا التصحيحات، ولا ملفات البنى البلورية (CCDC).',
 'أُضيف بحثان مؤكدان في Microchemical Journal 2025 لم يربطهما OpenAlex بملفات أصحابهما بعد: 10.1016/j.microc.2025.115345 و10.1016/j.microc.2025.115297.',

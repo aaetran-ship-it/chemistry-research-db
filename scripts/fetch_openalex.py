@@ -5,7 +5,7 @@ from members import M
 
 RAW = os.path.join(os.path.dirname(__file__), '..', 'data', 'raw')
 SEL = 'id,doi,title,publication_year,type,cited_by_count,primary_location,authorships'
-YEARS = os.environ.get('YEARS', '2016-2026')
+YEARS = '2006-2027'
 os.makedirs(RAW, exist_ok=True)
 
 def get(url):

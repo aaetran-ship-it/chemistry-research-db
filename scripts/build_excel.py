@@ -2,7 +2,11 @@
 import json,os,sys,collections
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 from members import M
+import rules
 DATA=os.path.join(HERE,'..','data')
+CR=json.load(open(os.path.join(DATA,'crossref_dates.json')))
+EF=os.path.join(DATA,'raw','extra.json'); EXTRA=json.load(open(EF)) if os.path.exists(EF) else []
+FIRST,LAST=rules.THIS_YEAR-10,rules.THIS_YEAR+1
 rows=[];msum=[]
 for emp,rank,name,ids,note in M:
     seen=set();ws=[]
@@ -12,12 +16,17 @@ for emp,rank,name,ids,note in M:
             for w in json.load(open(f)):
                 if w['id'] in seen: continue
                 seen.add(w['id']);ws.append((aid,w))
+    for w in EXTRA:  # confirmed papers that OpenAlex has not linked to the member's profile yet
+        if name in w.get('_members',[]) and w['id'] not in seen: seen.add(w['id']);ws.append(('',w))
     for aid,w in ws:
+        if not rules.counts(w): continue
+        yr=rules.issue_year(w,CR)
+        if not yr or yr<FIRST or yr>LAST: continue
         pl=w.get('primary_location') or {}; src=pl.get('source') or {}
-        au=[a for a in w['authorships'] if ((a.get('author') or {}).get('id') or '').endswith(aid)]
+        au=[a for a in w['authorships'] if aid and ((a.get('author') or {}).get('id') or '').endswith(aid)] or ([] if aid else [a for a in w['authorships'] if any('Najran' in (i.get('display_name') or '') for i in a.get('institutions',[]))])
         nj=any('Najran' in (i.get('display_name') or '') for a in au for i in a.get('institutions',[]))
         pos=au[0]['author_position'] if au else ''
-        rows.append(dict(emp=emp,name=name,rank=rank,title=w['title'] or '',year=w['publication_year'],journal=src.get('display_name') or '',
+        rows.append(dict(emp=emp,name=name,rank=rank,title=w['title'] or '',year=yr,journal=src.get('display_name') or '',
             issn_l=src.get('issn_l') or '',issn=';'.join(src.get('issn') or []),stype=src.get('type') or '',publisher=src.get('host_organization_name') or '',
             wtype=w['type'],cites=w['cited_by_count'],doi=(w.get('doi') or '').replace('https://doi.org/',''),nauth=len(w['authorships']),
             pos=pos,najran=nj,oa=w['id']))
@@ -26,13 +35,15 @@ from openpyxl.styles import Font,PatternFill,Alignment
 from openpyxl.utils import get_column_letter
 
 QF=os.path.join(DATA,'quartiles.json'); Q=json.load(open(QF)) if os.path.exists(QF) else {}
+QM=json.load(open(os.path.join(DATA,'quartiles_manual.json')))
+for k,v in list(QM.items()):
+    if isinstance(v,dict) and '_same_as' in v: QM[k]=QM[v['_same_as']]
 def quart(r):
-    for k in [r['issn_l']]+r['issn'].split(';'):
+    ks=[r['issn_l']]+r['issn'].split(';')
+    for k in ks:
         k=k.replace('-','').upper()
-        if k and k in Q:
-            ys=Q[k]; y=min(max(r['year'],min(map(int,ys))),max(map(int,ys)))
-            return ys.get(str(y),'')
-    return ''
+        if k in QM: return QM[k].get(str(r['year']),'')  # hand-checked yearly values
+    return rules.quartile(ks,r['year'],Q)
 for r in rows: r['q']=quart(r)
 wb=Workbook()
 H=Font(bold=True,color='FFFFFF');F=PatternFill('solid',fgColor='1F4E78')
@@ -55,9 +66,9 @@ for emp,rank,name,ids,note in M:
     h=sum(1 for i,x in enumerate(c) if x>=i+1)
     qc=collections.Counter(r['q'] for r in rs)
     d2.append([emp,name,rank,len(rs),sum(r['wtype'] in('article','review') for r in rs),sum(c),h,qc['Q1'],qc['Q2'],qc['Q3'],qc['Q4'],sum(r['pos']=='first' for r in rs),sum(r['najran'] for r in rs),max([r['year'] for r in rs],default=''),note or ('مطابق' if ids else '')])
-sheet(ws2,['الرقم الوظيفي','اسم العضو','المرتبة','عدد المنشورات 2016–2026','مقالات ومراجعات','مجموع الاقتباسات','مؤشر h (للفترة)','Q1','Q2','Q3','Q4','باحث أول','بانتماء نجران','آخر سنة نشر','حالة المطابقة'],d2,[11,30,12,12,12,12,10,7,7,7,7,9,11,10,38])
+sheet(ws2,['الرقم الوظيفي','اسم العضو','المرتبة','عدد المنشورات 2016–2027','مقالات ومراجعات','مجموع الاقتباسات','مؤشر h (للفترة)','Q1','Q2','Q3','Q4','باحث أول','بانتماء نجران','آخر سنة نشر','حالة المطابقة'],d2,[11,30,12,12,12,12,10,7,7,7,7,9,11,10,38])
 # by year
-ws3=wb.create_sheet('حسب السنة'); yrs=range(2016,2027); d3=[]
+ws3=wb.create_sheet('حسب السنة'); yrs=range(2016,2028); d3=[]
 for emp,rank,name,ids,note in M:
     rs=[r for r in rows if r['name']==name]
     if rs: d3.append([name]+[sum(r['year']==y for r in rs) for y in yrs]+[len(rs)])
@@ -83,8 +94,11 @@ for i,row in enumerate(ws2.iter_rows(min_row=2),2):
 ws5=wb.create_sheet('المنهجية'); ws5.sheet_view.rightToLeft=True
 notes=['مصدر الأبحاث والاقتباسات: قاعدة OpenAlex المفتوحة (تاريخ الاستخراج '+__import__('datetime').date.today().isoformat()+')، لأن Google Scholar لا يسمح بالاستخراج الآلي ويطلب تسجيل الدخول.',
 'أرقام الاقتباسات في OpenAlex أقل عادة من Google Scholar لأن Scholar يحتسب مصادر غير محكّمة أيضًا.',
-'الفترة: 2016–2026، وتشمل كل منشورات العضو في الفترة ولو كانت قبل انضمامه للجامعة (عمود "بانتماء جامعة نجران" يميّز ذلك).',
-'التصنيف Q1–Q4 من SCImago (SJR Best Quartile: أفضل ربع للمجلة عبر تخصصاتها). يُستخدم تصنيف سنة النشر إن توفر ملفه، وإلا أقرب سنة متاحة (حاليًا ملف 2025 فقط). المجلات غير المفهرسة في Scopus تظهر بلا تصنيف.' if Q else 'عمود التصنيف Q1–Q4 فارغ حاليًا بانتظار ملف SCImago.',
+'الفترة: 2016–2026، وتشمل كل منشورات العضو في الفترة ولو كانت قبل انضمامه للجامعة (عمود "بانتماء جامعة نجران" يميّز ذلك). تظهر أيضًا أبحاث وُضعت فعلًا في أعداد 2027.',
+'سنة البحث: سنة عدد المجلة الذي نُشر فيه من Crossref (تاريخ الطبعة أو العدد)، كما يفعل Google Scholar. البحث المنشور إلكترونيًا في 2025 ضمن عدد 2026 يُحتسب في 2026. البحث الذي لم يُوضع في عدد بعد يُحتسب بسنة نشره الإلكتروني ولا يتجاوز السنة الحالية.',
+'ما يُحتسب: المقالات والمراجعات وأوراق المؤتمرات والفصول والكتب والرسائل. لا تُحتسب ردود المؤلفين على المحكمين، ولا المسودات قبل النشر (Research Square وSSRN)، ولا إشعارات سحب الأبحاث، ولا التصحيحات، ولا ملفات البنى البلورية (CCDC).',
+'أُضيف بحثان مؤكدان في Microchemical Journal 2025 لم يربطهما OpenAlex بملفات أصحابهما بعد: 10.1016/j.microc.2025.115345 و10.1016/j.microc.2025.115297.',
+'التصنيف Q1–Q4 من SCImago (SJR Best Quartile: أفضل ربع للمجلة عبر تخصصاتها) لسنة نشر البحث. الملف السنوي المتاح حاليًا هو 2025، فيُستخدم لكل السنوات. المجلة التي خرجت من Scopus لا تُصنف بعد آخر سنة لها. Arabian Journal of Chemistry مصنفة بقيمها السنوية من صفحتها في SCImago: Q2 في 2017–2018 وQ1 في 2019–2024، وبحث 2025 فيها بلا تصنيف لخروجها من Scopus بعد 2024. المجلات غير المفهرسة في Scopus تظهر بلا تصنيف.' if Q else 'عمود التصنيف Q1–Q4 فارغ حاليًا بانتظار ملف SCImago.',
 'البحث المشترك بين أكثر من عضو يظهر مرة لكل عضو في ورقة الأبحاث.',
 'براءات الاختراع من Google Patents (يشمل المكاتب الأمريكية والكورية والأوروبية وWIPO وغيرها، بالأسماء اللاتينية والكورية): البراءات بأولوية 2016–2026 تدخل في الإحصاءات، والأقدم مذكورة بعلامة «قبل 2016».',
 'المطابقة بين الأسماء العربية والملفات البحثية تمت يدويًا؛ الحالات المرجّحة مذكورة في عمود "حالة المطابقة". 12 عضوًا (معظمهم معيدون ومحاضرون مبتعثون) لم يُعثر لهم على منشورات.']

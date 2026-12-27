@@ -116,7 +116,7 @@ sheet(wsu,['الرقم الوظيفي','اسم العضو','عنوان البح�
 PR=json.load(open(os.path.join(DATA,'peer_reviews.json')))
 wsr=wb.create_sheet('التحكيم (Peer Review)')
 sheet(wsr,['اسم العضو','ORCID','المجلة','عدد المراجعات','السنوات','المصدر'],
-      [[r['name'],r['orcid'],j['j'],j['n'],str(j['y1']) if j['y1']==j['y2'] else f"{j['y1']}–{j['y2']}",'سجل ORCID العام: https://orcid.org/'+r['orcid']] for r in PR for j in r['journals']],[28,22,50,12,12,50])
+      [[r['name'],r['orcid'],j['j'],j['n'],str(j['y1']) if j['y1']==j['y2'] else f"{j['y1']}–{j['y2']}",j.get('src') or 'سجل ORCID العام: https://orcid.org/'+r['orcid']] for r in PR for j in r['journals']],[28,22,50,12,12,50])
 wb.save(os.path.join(DATA,'قاعدة_أبحاث_قسم_الكيمياء.xlsx'))
 import csv
 with open(os.path.join(DATA,'publications.csv'),'w',newline='',encoding='utf-8-sig') as f:

@@ -45,6 +45,9 @@ def quart(r):
         if k in QM: return QM[k].get(str(r['year']),'')  # hand-checked yearly values
     return rules.quartile(ks,r['year'],Q)
 for r in rows: r['q']=quart(r)
+# Only papers in journals with a SCImago quartile count; the others are listed in their own sheet
+UNR=[r for r in rows if r['q'] not in ('Q1','Q2','Q3','Q4')]
+rows=[r for r in rows if r['q'] in ('Q1','Q2','Q3','Q4')]
 wb=Workbook()
 H=Font(bold=True,color='FFFFFF');F=PatternFill('solid',fgColor='1F4E78')
 def sheet(ws,head,data,widths):
@@ -92,7 +95,8 @@ for col,t in ((16,'براءات الاختراع 2016–2026'),(17,'براءات
 for i,row in enumerate(ws2.iter_rows(min_row=2),2):
     ws2.cell(i,16,pc.get(ws2.cell(i,2).value,0)); ws2.cell(i,17,pc0.get(ws2.cell(i,2).value,0))
 ws5=wb.create_sheet('المنهجية'); ws5.sheet_view.rightToLeft=True
-notes=['مصدر الأبحاث والاقتباسات: قاعدة OpenAlex المفتوحة (تاريخ الاستخراج '+__import__('datetime').date.today().isoformat()+')، لأن Google Scholar لا يسمح بالاستخراج الآلي ويطلب تسجيل الدخول.',
+notes=['تُحتسب في كل الأوراق الأبحاث المنشورة في مجلات مصنفة Q1–Q4 في SCImago فقط. الأبحاث غير المصنفة (مجلات خرجت من Scopus، كتب، مؤتمرات، مجلات غير مفهرسة) في ورقة «غير المصنفة» ولا تدخل في الأعداد.',
+'ورقة «التحكيم» من قسم Peer review في سجل ORCID العام لكل عضو (27/12/2026). عدم ظهور عضو لا يعني أنه لم يحكّم.','مصدر الأبحاث والاقتباسات: قاعدة OpenAlex المفتوحة (تاريخ الاستخراج '+__import__('datetime').date.today().isoformat()+')، لأن Google Scholar لا يسمح بالاستخراج الآلي ويطلب تسجيل الدخول.',
 'أرقام الاقتباسات في OpenAlex أقل عادة من Google Scholar لأن Scholar يحتسب مصادر غير محكّمة أيضًا.',
 'الفترة: 2007–2026، وتشمل كل منشورات العضو في الفترة ولو كانت قبل انضمامه للجامعة (عمود "بانتماء جامعة نجران" يميّز ذلك). تظهر أيضًا أبحاث وُضعت فعلًا في أعداد 2027.',
 'سنة البحث: سنة عدد المجلة الذي نُشر فيه من Crossref (تاريخ الطبعة أو العدد)، كما يفعل Google Scholar. البحث المنشور إلكترونيًا في 2025 ضمن عدد 2026 يُحتسب في 2026. البحث الذي لم يُوضع في عدد بعد يُحتسب بسنة نشره الإلكتروني ولا يتجاوز السنة الحالية.',
@@ -106,6 +110,13 @@ for n in notes: ws5.append([n])
 ws5.column_dimensions['A'].width=130
 for row in ws5.iter_rows():
     for c in row: c.alignment=Alignment(wrap_text=True)
+wsu=wb.create_sheet('غير المصنفة (غير محتسبة)')
+sheet(wsu,['الرقم الوظيفي','اسم العضو','عنوان البحث','سنة النشر','المجلة / جهة النشر','نوع النشر','الاقتباسات','رابط DOI'],
+      [[r['emp'],r['name'],r['title'],r['year'],r['journal'],TY.get(r['wtype'],r['wtype']),r['cites'],('https://doi.org/'+r['doi']) if r['doi'] else ''] for r in sorted(UNR,key=lambda r:(r['name'],r['journal'],r['year']))],[11,28,60,9,40,11,10,35])
+PR=json.load(open(os.path.join(DATA,'peer_reviews.json')))
+wsr=wb.create_sheet('التحكيم (Peer Review)')
+sheet(wsr,['اسم العضو','ORCID','المجلة','عدد المراجعات','السنوات','المصدر'],
+      [[r['name'],r['orcid'],j['j'],j['n'],str(j['y1']) if j['y1']==j['y2'] else f"{j['y1']}–{j['y2']}",'سجل ORCID العام: https://orcid.org/'+r['orcid']] for r in PR for j in r['journals']],[28,22,50,12,12,50])
 wb.save(os.path.join(DATA,'قاعدة_أبحاث_قسم_الكيمياء.xlsx'))
 import csv
 with open(os.path.join(DATA,'publications.csv'),'w',newline='',encoding='utf-8-sig') as f:
